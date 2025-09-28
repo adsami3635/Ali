@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Happy Birthday Sami — Surprise!</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    /* ---------- Global ---------- */
+    :root{
+      --glass: rgba(255,255,255,0.08);
+      --accent: #ff6b81;
+      --white-soft: rgba(255,255,255,0.95);
+      --card: rgba(255,255,255,0.06);
+      --font: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:var(--font);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      background: radial-gradient(1200px 600px at 10% 10%, #3b1d8b 0%, transparent 10%),
+                  radial-gradient(900px 400px at 90% 90%, #ff7eb3 0%, transparent 15%),
+                  linear-gradient(135deg,#0f172a 0%, #0b1220 50%, #07122b 100%);
+      color:#fff;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+    }
+
+    .frame{
+      width:100%;
+      max-width:980px;
+      min-height:640px;
+      border-radius:18px;
+      padding:28px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+      box-shadow: 0 10px 40px rgba(2,6,23,0.6);
+      position:relative;
+      overflow:hidden;
+    }
+
+    header.site-title{
+      position:absolute;
+      left:28px;
+      top:18px;
+      font-weight:600;
+      letter-spacing:0.6px;
+      opacity:0.9;
+    }
+
+    /* ---------- Sections (simulated pages) ---------- */
+    .section{
+      width:100%;
+      height:100%;
+      position:absolute;
+      left:0; top:0;
+      padding:36px;
+      display:none;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      text-align:center;
+      transition:opacity .45s ease, transform .45s ease;
+    }
+    .section.show{ display:flex; }
+
+    h1{font-size:34px;margin:6px 0}
+    p{margin:8px 0 18px 0; color: rgba(255,255,255,0.9); font-size:16px}
+
+    .next-btn{
+      display:inline-block;
+      margin-top:18px;
+      padding:12px 22px;
+      border-radius:12px;
+      background:linear-gradient(90deg,var(--accent),#ff9a76);
+      color:white;
+      text-decoration:none;
+      font-weight:600;
+      box-shadow: 0 8px 24px rgba(255,107,129,0.14);
+      cursor:pointer;
+      border:none;
+    }
+    .next-btn[disabled]{ opacity:0.4; cursor:not-allowed; transform:none }
+
+    /* small helper */
+    .muted{ color: rgba(255,255,255,0.7); font-size:14px }
+
+    /* ---------- Page specific styles ---------- */
+    /* Prank / Error look */
+    .error-card{
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+      padding:20px;
+      border-radius:12px;
+      border:1px dashed rgba(255,255,255,0.06);
+      max-width:720px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.02);
+    }
+
+    /* Canvas game styling */
+    #canvasWrap{ display:flex; gap:14px; align-items:flex-start; flex-direction:column; }
+    #gameCanvas{ background: linear-gradient(180deg,#f6f8ff,#d6e1ff); display:block; border-radius:10px; margin:12px auto; box-shadow:0 8px 22px rgba(2,6,23,0.3); }
+
+    /* Balloon game */
+    #gameArea{ position:relative; width:360px; height:420px; margin:12px auto; border-radius:12px; overflow:hidden; background: linear-gradient(180deg,#fffbf0,#fff1f8); box-shadow:0 8px 22px rgba(2,6,23,0.28) }
+    .balloon{
+      width:56px;height:78px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;
+      position:absolute; cursor:pointer; display:flex; align-items:center; justify-content:center; font-weight:700; color:#fff;
+      transform-origin:center bottom;
+      box-shadow:0 8px 18px rgba(2,6,23,0.18);
+    }
+    .float{ animation: floatUp linear infinite; }
+    @keyframes floatUp{ from{ transform: translateY(60px) } to{ transform: translateY(-20px) } }
+
+    /* Wishes grid */
+    .wishes{ display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; width:100%; max-width:880px; margin-top:12px }
+    .wish-card{ background:var(--card); padding:14px; border-radius:12px; color:var(--white-soft); text-align:left; box-shadow: 0 6px 18px rgba(2,6,23,0.2) }
+
+    /* Confetti canvas overlay */
+    #confettiCanvas{ position:absolute; left:0; top:0; width:100%; height:100%; pointer-events:none; z-index:40; }
+
+    /* navigation small footer */
+    .footer-nav{ position:absolute; bottom:18px; right:28px; display:flex; gap:8px; align-items:center }
+    .small-btn{ padding:8px 12px; border-radius:10px; background:rgba(255,255,255,0.04); color:rgba(255,255,255,0.9); cursor:pointer; border:none }
+
+    /* responsive */
+    @media (max-width:720px){
+      .frame{ padding:18px }
+      h1{ font-size:26px }
+      #gameCanvas{ width:260px; height:360px }
+      #gameArea{ width:280px; height:360px }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame" role="main">
+    <header class="site-title">Sami's Birthday Surprise</header>
+
+    <!-- Confetti canvas -->
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- ========== Section 1: Welcome / Prank Start ========== -->
+    <section id="sec1" class="section show">
+      <div class="error-card" style="max-width:760px">
+        <h1>Error 404: Birthday Not Found 🎂❌</h1>
+        <p class="muted">Lagta hai system ne Sami ka birthday detect nahi kiya. Koi problem ho gayi…</p>
+        <p style="margin-top:8px">Try kar ke dekho — shayad fix ho jaaye 🤨</p>
+      </div>
+      <div style="margin-top:18px">
+        <button class="next-btn" id="to2">Fix This ➡️</button>
+      </div>
+      <p class="muted" style="margin-top:12px">(Prank phase start — relax, surprise aage hai)</p>
+    </section>
+
+    <!-- ========== Section 2: Fake Error ========== -->
+    <section id="sec2" class="section">
+      <h1>Server Busy! 🍰</h1>
+      <p>“Cake load nahi ho raha… Delivery delayed.” — System Message</p>
+      <div style="display:flex; gap:12px; margin-top:12px; align-items:center">
+        <button class="next-btn" id="to3">Reload Cake ➡️</button>
+        <button class="small-btn" id="showPrankList">Prank Messages</button>
+      </div>
+      <div id="prankList" style="max-width:760px; margin-top:14px; display:none; text-align:left">
+        <div class="wish-card" style="background:transparent; border:1px dashed rgba(255,255,255,0.06)">
+          <strong>Prank ideas shown:</strong>
+          <ul style="padding-left:18px; margin:8px 0 0 0; color:rgba(255,255,255,0.9)">
+            <li>System Error 404: Birthday Not Found 😅</li>
+            <li>Too old for a cake this year 😂</li>
+            <li>Cake out of stock — try next year 🤭</li>
+            <li>Candles melted before lighting 🔥</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== Section 3: Game 1 - Catch the Cake ========== -->
+    <section id="sec3" class="section">
+      <h1>Catch the Cake 🎂</h1>
+      <p>Sami, basket ko left/right arrow se move karo (ya touch buttons) — cake gira raha hai!</p>
+
+      <div id="canvasWrap">
+        <canvas id="gameCanvas" width="360" height="420"></canvas>
+        <div style="display:flex; gap:8px; justify-content:center; margin-top:6px">
+          <button class="small-btn" id="leftBtn">◀</button>
+          <button class="small-btn" id="rightBtn">▶</button>
+        </div>
+      </div>
+
+      <p id="gameResult" class="muted" style="margin-top:12px"></p>
+      <button class="next-btn" id="to4" style="display:none">Next ➡️</button>
+    </section>
+
+    <!-- ========== Section 4: Fake Ending (auto redirect to surprise) ========== -->
+    <section id="sec4" class="section">
+      <h1>Sorry Sami 😜</h1>
+      <p>Party cancel ho gayi... system ne final decision de diya.</p>
+      <p class="muted">Hold on — checking once more...</p>
+      <p style="margin-top:18px"><button class="small-btn" id="forceSurprise">Force Surprise Now</button></p>
+    </section>
+
+    <!-- ========== Section 5: Surprise Reveal ========== -->
+    <section id="sec5" class="section" style="background: linear-gradient(135deg,#ff9a9e,#ffd7c2); color:#111;">
+      <h1 style="color:#111; text-shadow:0 2px 8px rgba(255,255,255,0.2)">🎉 Happy Birthday Sami 🎂</h1>
+      <p style="color:#222">May your day be full of love, laughter & surprises!</p>
+      <div style="display:flex; gap:10px; align-items:center; margin-top:12px">
+        <button class="next-btn" id="to6">Play Balloons Game ➡️</button>
+        <button class="small-btn" id="playMusic">Play Music</button>
+      </div>
+    </section>
+
+    <!-- ========== Section 6: Game 2 - Pop the Balloons ========== -->
+    <section id="sec6" class="section">
+      <h1>Pop the Balloons 🎈</h1>
+      <p>Click / tap on the balloons to pop them all and unlock a hidden wish!</p>
+      <div id="gameArea"></div>
+      <p id="balloonResult" class="muted" style="margin-top:12px"></p>
+      <button class="next-btn" id="to7" style="display:none">See Wishes ➡️</button>
+    </section>
+
+    <!-- ========== Section 7: Wishes & Memories ========== -->
+    <section id="sec7" class="section" style="background: linear-gradient(135deg,#fbc2eb,#a6c1ee); color:#111;">
+      <h1>💌 Wishes for Sami</h1>
+      <div class="wishes">
+        <div class="wish-card"><strong>From Family:</strong><p>May Allah bless you with health, happiness and endless success!</p></div>
+        <div class="wish-card"><strong>From Mom:</strong><p>Beta, humesha khush raho. Tum par hamein fakhr hai.</p></div>
+        <div class="wish-card"><strong>From Friends:</strong><p>Happy Birthday dost! Mazedaar aur crazy din bitao 🎉</p></div>
+        <div class="wish-card"><strong>Funny Note:</strong><p>Age is just a number — but cake calories are real 😉</p></div>
+        <div class="wish-card"><strong>Short Dua:</strong><p>May your year be filled with barakah and success ✨</p></div>
+        <div class="wish-card"><strong>Secret:</strong><p>Hidden surprise: A call from an old friend is coming soon 📞</p></div>
+      </div>
+
+      <div style="margin-top:18px; width:100%; display:flex; justify-content:center; gap:10px">
+        <button class="next-btn" id="replay">Replay From Start</button>
+        <a class="small-btn" href="#" id="downloadNote">Download Wishes (txt)</a>
+      </div>
+      <p class="muted" style="margin-top:12px">Memories: Add photos to this section later to personalize the page.</p>
+    </section>
+
+    <!-- footer small nav -->
+    <div class="footer-nav">
+      <button class="small-btn" id="prevBtn" style="display:none">Prev</button>
+      <button class="small-btn" id="skipToSurprise">Skip To Surprise</button>
+    </div>
+
+    <!-- Hidden audio for music (user-triggered) -->
+    <audio id="bgMusic" src="https://cdn.pixabay.com/download/audio/2021/08/04/audio_2e6f4b2b7f.mp3?filename=happy-birthday-110527.mp3"></audio>
+  </div>
+
+  <script>
+    /* ========== Navigation logic ========== */
+    const sections = ["sec1","sec2","sec3","sec4","sec5","sec6","sec7"];
+    let idx = 0;
+    function showSection(i){
+      sections.forEach((id, j) => {
+        const el = document.getElementById(id);
+        if(j===i){ el.classList.add('show'); el.style.zIndex = 10; }
+        else { el.classList.remove('show'); el.style.zIndex = 1; }
+      });
+      idx = i;
+      document.getElementById('prevBtn').style.display = (i>0) ? 'inline-block' : 'none';
+    }
+
+    // initial
+    showSection(0);
+
+    // buttons
+    document.getElementById('to2').onclick = ()=> showSection(1);
+    document.getElementById('to3').onclick = ()=> showSection(2);
+    document.getElementById('to4').onclick = ()=> showSection(3);
+    document.getElementById('to6').onclick = ()=> showSection(5);
+    document.getElementById('to7').onclick = ()=> showSection(6);
+    document.getElementById('replay').onclick = ()=> { resetAllGames(); showSection(0); }
+    document.getElementById('skipToSurprise').onclick = ()=> { showSection(4); startConfetti(); playMusicIfReady(); }
+    document.getElementById('prevBtn').onclick = ()=> { if(idx>0) showSection(idx-1); }
+
+    // extra controls
+    document.getElementById('showPrankList').onclick = ()=>{
+      const el = document.getElementById('prankList');
+      el.style.display = (el.style.display==='none'||el.style.display==='') ? 'block' : 'none';
+    };
+
+    document.getElementById('forceSurprise').onclick = ()=> { showSection(4); startConfetti(); playMusicIfReady(); };
+
+    // auto redirect from fake ending (sec4) after 4 seconds
+    const sec4 = document.getElementById('sec4');
+    let sec4Timer;
+    const observer = new MutationObserver(()=> {
+      // when sec4 becomes visible, set timeout
+      if(sec4.classList.contains('show')) {
+        clearTimeout(sec4Timer);
+        sec4Timer = setTimeout(()=> { showSection(4); startConfetti(); playMusicIfReady(); }, 4000);
+      } else clearTimeout(sec4Timer);
+    });
+    observer.observe(sec4, { attributes:true, attributeFilter:['class'] });
+
+    /* ========== Game 1: Catch the Cake (canvas) ========== */
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let basketX = canvas.width/2 - 40, cakeX = Math.random()*(canvas.width-60)+30, cakeY = -30;
+    let cakeSpeed = 2.2, cakeFalling = true, gameOver1=false;
+    const basketW=80, basketH=22;
+
+    // draw loop
+    function drawGame(){
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      // background (sky)
+      const g = ctx.createLinearGradient(0,0,0,canvas.height);
+      g.addColorStop(0,'#f0f6ff'); g.addColorStop(1,'#dfecff');
+      ctx.fillStyle = g; ctx.fillRect(0,0,canvas.width,canvas.height);
+
+      // cake (circle with small top)
+      ctx.fillStyle = '#ff97b6';
+      ctx.beginPath();
+      ctx.arc(cakeX, cakeY, 18, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.fillRect(cakeX-12, cakeY-6, 24, 8); // cream stripe
+      // candle
+      ctx.fillStyle = '#ffd966'; ctx.fillRect(cakeX-3, cakeY-26, 6, 12);
+      ctx.fillStyle = '#ff8a00'; ctx.fillRect(cakeX-3, cakeY-32, 6, 8);
+
+      // basket
+      ctx.fillStyle = '#7c4dff';
+      ctx.fillRect(basketX, canvas.height - 50, basketW, basketH);
+      ctx.strokeStyle = '#3b1d8b'; ctx.strokeRect(basketX, canvas.height - 50, basketW, basketH);
+
+      // update cake
+      if(cakeFalling){
+        cakeY += cakeSpeed;
+      }
+
+      // collision
+      if(!gameOver1 && cakeY + 18 >= canvas.height - 50) {
+        if(cakeX > basketX && cakeX < basketX + basketW) {
+          // caught
+          gameOver1 = true;
+          document.getElementById('gameResult').innerText = "🎉 Sami ne cake pakad liya!";
+          document.getElementById('to4').style.display = 'inline-block';
+          // small celebration: confetti
+          startConfetti(80);
+        } else {
+          // missed
+          gameOver1 = true;
+          document.getElementById('gameResult').innerText = "Oh no! Cake gir gaya — try again!";
+          // allow retry button: reposition cake & allow retry
+          setTimeout(()=> {
+            cakeX = Math.random()*(canvas.width-60)+30; cakeY=-30; gameOver1=false;
+          }, 1200);
+        }
+      }
+
+      if(!gameOver1) requestAnimationFrame(drawGame);
+    }
+
+    // controls
+    document.addEventListener('keydown', (e)=>{
+      if(!document.getElementById('sec3').classList.contains('show')) return;
+      if(e.key==='ArrowLeft') basketX = Math.max(8, basketX-28);
+      if(e.key==='ArrowRight') basketX = Math.min(canvas.width - basketW - 8, basketX+28);
+    });
+    document.getElementById('leftBtn').onclick = ()=> basketX = Math.max(8, basketX-28);
+    document.getElementById('rightBtn').onclick = ()=> basketX = Math.min(canvas.width - basketW - 8, basketX+28);
+
+    // start game loop when user opens section 3
+    const sec3 = document.getElementById('sec3');
+    const obs3 = new MutationObserver(()=> {
+      if(sec3.classList.contains('show')) {
+        // reset
+        cakeX = Math.random()*(canvas.width-60)+30; cakeY=-30; gameOver1=false;
+        document.getElementById('gameResult').innerText = "";
+        requestAnimationFrame(drawGame);
+      }
+    });
+    obs3.observe(sec3, { attributes:true, attributeFilter:['class'] });
+
+    /* ========== Game 2: Pop the Balloons ========== */
+    const colors = ['#ff6b6b','#ffb86b','#ffd76b','#8be9fd','#8affb8','#d39bff'];
+    let totalBalloons = 6, popped = 0;
+    function setupBalloons(){
+      const area = document.getElementById('gameArea');
+      area.innerHTML = '';
+      popped = 0;
+      document.getElementById('balloonResult').innerText = '';
+      for(let i=0;i<totalBalloons;i++){
+        const b = document.createElement('div');
+        b.className = 'balloon float';
+        b.style.background = colors[i % colors.length];
+        b.style.left = (20 + (i*48) + Math.random()*40) % (area.clientWidth - 56) + 'px';
+        b.style.top = (250 + Math.random()*120) % (area.clientHeight - 90) + 'px';
+        b.style.animationDuration = (6 + Math.random()*4) + 's';
+        b.innerHTML = '🎈';
+        b.onclick = function(){
+          // pop effect
+          if(b.dataset.popped) return;
+          b.dataset.popped = '1';
+          b.style.transform = 'scale(0.1) rotate(-30deg)';
+          b.style.opacity = '0';
+          popped++;
+          // small sound (beep)
+          playPopSound();
+          if(popped >= totalBalloons){
+            document.getElementById('balloonResult').innerText = "🎉 All popped! Hidden wish: A joyful year awaits you, Sami!";
+            document.getElementById('to7').style.display = 'inline-block';
+            startConfetti(120);
+          }
+        }
+        area.appendChild(b);
+      }
+    }
+    // pop sound simple
+    function playPopSound(){
+      const s = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=');
+      s.volume = 0.15; try{s.play()}catch(e){}
+    }
+
+    // start balloons when sec6 shown
+    const sec6 = document.getElementById('sec6');
+    const obs6 = new MutationObserver(()=> { if(sec6.classList.contains('show')) setupBalloons(); });
+    obs6.observe(sec6, { attributes:true, attributeFilter:['class'] });
+
+    /* ========== Confetti Implementation (simple particles) ========== */
+    const confettiCanvas = document.getElementById('confettiCanvas');
+    const C = confettiCanvas;
+    const cctx = C.getContext('2d');
+    let confettiParticles = [];
+    function resizeConfetti(){
+      C.width = C.clientWidth; C.height = C.clientHeight;
+    }
+    window.addEventListener('resize', resizeConfetti);
+    resizeConfetti();
+
+    function startConfetti(count=80){
+      confettiParticles = [];
+      for(let i=0;i<count;i++){
+        confettiParticles.push({
+          x: Math.random()*C.width,
+          y: Math.random()*C.height - C.height/2,
+          w: 6 + Math.random()*10,
+          h: 10 + Math.random()*14,
+          vx: -2 + Math.random()*4,
+          vy: 2 + Math.random()*5,
+          rot: Math.random()*360,
+          color: colors[Math.floor(Math.random()*colors.length)],
+          spin: (Math.random()*6-3)
+        });
+      }
+      requestAnimationFrame(confettiLoop);
+    }
+    let confettiRunning = false;
+    function confettiLoop(){
+      cctx.clearRect(0,0,C.width,C.height);
+      for(let p of confettiParticles){
+        p.x += p.vx; p.y += p.vy; p.rot += p.spin;
+        cctx.save();
+        cctx.translate(p.x,p.y);
+        cctx.rotate(p.rot * Math.PI/180);
+        cctx.fillStyle = p.color;
+        cctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+        cctx.restore();
+      }
+      // fade out particles slowly
+      confettiParticles = confettiParticles.filter(p => p.y < C.height + 60);
+      if(confettiParticles.length>0) requestAnimationFrame(confettiLoop);
+    }
+
+    /* ========== Music control (user action required to play in many browsers) ========== */
+    const music = document.getElementById('bgMusic');
+    document.getElementById('playMusic').onclick = ()=> { playMusic(); };
+    function playMusicIfReady(){ /* called when surprise shows via skip/auto */
+      // try to play, may require user gesture; we'll just attempt
+      try{ music.currentTime = 0; music.volume = 0.25; music.play().catch(()=>{}); }catch(e){}
+    }
+    function playMusic(){
+      music.currentTime = 0; music.volume = 0.25; music.play().catch(()=>{});
+    }
+
+    /* ========== Download wishes as text feature ========== */
+    document.getElementById('downloadNote').onclick = function(e){
+      e.preventDefault();
+      const wishes = [
+        "Stay blessed always 🌸",
+        "May Allah bless you with endless happiness ✨",
+        "Enjoy your special day 🎂🎉",
+        "Keep smiling Sami 😄",
+        "Best of luck for future 🌟"
+      ].join("\n\n");
+      const blob = new Blob([wishes], {type:'text/plain'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'Wishes_for_Sami.txt'; document.body.appendChild(a); a.click();
+      URL.revokeObjectURL(url); a.remove();
+    }
+
+    /* ========== Utility reset (for replay) ========== */
+    function resetAllGames(){
+      // reset cake
+      cakeX = Math.random()*(canvas.width-60)+30; cakeY=-30; gameOver1=false;
+      document.getElementById('gameResult').innerText = "";
+      document.getElementById('to4').style.display = 'none';
+      // reset balloons
+      document.getElementById('to7').style.display = 'none';
+      setupBalloons();
+      document.getElementById('balloonResult').innerText = '';
+      // stop confetti canvas
+      confettiParticles = [];
+      cctx.clearRect(0,0,C.width,C.height);
+      // stop music
+      try{ music.pause(); music.currentTime=0 }catch(e){}
+    }
+
+    // ensure balloons area initial setup
+    setupBalloons();
+
+    /* Optional: small hint to user */
+    // When user navigates to surprise (sec5) automatically start confetti when they press button to go to balloons section
+    document.getElementById('to6').addEventListener('click', ()=> { startConfetti(60); playMusicIfReady(); });
+
+    // Ensure canvas sizes match styling
+    function fixCanvasSize(){
+      const scale = window.devicePixelRatio || 1;
+      const canv = document.getElementById('gameCanvas');
+      const w = canv.clientWidth;
+      const h = canv.clientHeight;
+      canv.width = Math.floor(w * scale);
+      canv.height = Math.floor(h * scale);
+      ctx.scale(scale, scale);
+    }
+    window.addEventListener('load', ()=> {
+      fixCanvasSize();
+      requestAnimationFrame(drawGame);
+    });
+    window.addEventListener('resize', fixCanvasSize);
+
+  </script>
+</body>
+</html>
